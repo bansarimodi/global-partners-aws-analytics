@@ -1,0 +1,80 @@
+{
+  "raw": {
+    "order_items": {
+      "rows": 203519,
+      "columns": 13,
+      "nulls": {
+        "app_name": 0,
+        "restaurant_id": 0,
+        "creation_time_utc": 0,
+        "order_id": 0,
+        "user_id": 17808,
+        "printed_card_number": 157435,
+        "is_loyalty": 0,
+        "currency": 0,
+        "lineitem_id": 1,
+        "item_category": 1,
+        "item_name": 1,
+        "item_price": 0,
+        "item_quantity": 0
+      },
+      "exact_duplicate_rows": 0
+    },
+    "order_item_options": {
+      "rows": 193017,
+      "columns": 6,
+      "nulls": {
+        "order_id": 0,
+        "lineitem_id": 0,
+        "option_group_name": 0,
+        "option_name": 0,
+        "option_price": 0,
+        "option_quantity": 0
+      },
+      "exact_duplicate_rows": 2299
+    },
+    "date_dim": {
+      "rows": 365,
+      "columns": 8,
+      "nulls": {
+        "date_key": 0,
+        "year": 0,
+        "month": 0,
+        "week": 0,
+        "day_of_week": 0,
+        "is_weekend": 0,
+        "is_holiday": 0,
+        "holiday_name": 353
+      },
+      "exact_duplicate_rows": 0
+    }
+  },
+  "quality": {
+    "development_rows": 826,
+    "invalid_non_development_rows": 1,
+    "valid_order_items": 202692,
+    "duplicate_valid_order_line_keys": 0,
+    "bulk_flag_rows": 11,
+    "zero_price_rows": 151,
+    "valid_orders": 130587,
+    "identified_customers": 20059,
+    "guest_orders": 12405,
+    "restaurants": 27,
+    "revenue_assumption_recorded_line_total": 1771507.6,
+    "guest_revenue": 163954.01,
+    "identified_customer_clv_total": 1607553.59,
+    "inactive_over_45_days": 17643,
+    "invalid_option_rows": 0,
+    "deduplicated_options": 190718,
+    "matched_options": 190424,
+    "unmatched_or_excluded_options": 294,
+    "recorded_option_charges": 84994.54,
+    "orders_with_paid_options": 42729,
+    "negative_option_prices": 0,
+    "first_order_date": "2020-04-21",
+    "last_order_date": "2024-02-21",
+    "calendar_days": 1402,
+    "known_holiday_calendar_days": 365,
+    "holidays_marked_true": 12
+  }
+}

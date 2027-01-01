@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.aws/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.csv
+*.parquet
+*.zip
+*.pem
+*.key
+data/

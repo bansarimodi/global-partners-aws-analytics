@@ -1,0 +1,41 @@
+{
+  "description": "Reference configuration for existing AWS Glue Workflow; not a deployable CloudFormation template.",
+  "name": "global-partners-daily-workflow",
+  "max_concurrent_runs": 1,
+  "triggers": [
+    {
+      "name": "gp-start-bronze",
+      "type": "ON_DEMAND",
+      "starts": [
+        "gp-bronze-ingestion"
+      ]
+    },
+    {
+      "name": "gp-bronze-success",
+      "type": "CONDITIONAL",
+      "watch": {
+        "job": "gp-bronze-ingestion",
+        "state": "SUCCEEDED"
+      },
+      "starts": [
+        "gp-silver-transformation"
+      ]
+    },
+    {
+      "name": "gp-silver-success",
+      "type": "CONDITIONAL",
+      "watch": {
+        "job": "gp-silver-transformation",
+        "state": "SUCCEEDED"
+      },
+      "starts": [
+        "gp-gold-analytics"
+      ]
+    }
+  ],
+  "planned_schedule": {
+    "cron": "cron(0 2 * * ? *)",
+    "timezone": "UTC",
+    "enable_after_validation": true
+  }
+}

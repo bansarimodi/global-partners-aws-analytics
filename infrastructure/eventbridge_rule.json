@@ -1,0 +1,20 @@
+{
+  "source": [
+    "aws.glue"
+  ],
+  "detail-type": [
+    "Glue Job State Change"
+  ],
+  "detail": {
+    "jobName": [
+      "gp-bronze-ingestion",
+      "gp-silver-transformation",
+      "gp-gold-analytics"
+    ],
+    "state": [
+      "FAILED",
+      "TIMEOUT",
+      "STOPPED"
+    ]
+  }
+}

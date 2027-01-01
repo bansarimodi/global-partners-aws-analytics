@@ -2,6 +2,22 @@
 
 **End-to-End Data Engineering Project | AWS · PySpark · Delta Lake · Redshift · Streamlit**
 
+## Contents
+
+- [Objective](#objective)
+- [Architecture](#end-to-end-system-design--global-partners-analytics-platform)
+- [Source data](#source-data)
+- [Project phases](#project-phases)
+- [Data lake and warehouse design](#data-lake-and-warehouse-design)
+- [Incremental processing](#incremental-processing)
+- [Data quality and business assumptions](#data-quality--business-assumptions)
+- [Warehouse validation results](#warehouse-validation-results)
+- [Streamlit dashboard](#business-analytics-visualization)
+- [Orchestration and monitoring](#orchestration-and-monitoring)
+- [Engineering decisions](#key-engineering-decisions)
+- [Repository structure](#repository-structure)
+- [Implementation status](#implementation-status)
+
 ## Objective
 
 Build a cloud-based restaurant analytics platform that collects, processes, transforms and visualizes Alltown Fresh transaction data using AWS services. The platform helps business teams understand customer lifetime value, purchasing behavior, loyalty, restaurant performance and sales trends.
@@ -42,7 +58,11 @@ AWS Glue Workflow coordinates the pipeline. CloudWatch captures execution logs, 
 ## End-to-End System Design – Global Partners Analytics Platform
 
 <p align="center">
+<<<<<<< HEAD
   <img src="docs/architecture.png" width="1100"/>
+=======
+  <img src="docs/architecture.png" alt="Global Partners end-to-end AWS data engineering architecture" width="1100"/>
+>>>>>>> 14f3596 (added architcture)
 </p>
 
 ## Architecture Components
@@ -70,6 +90,10 @@ AWS Glue Workflow coordinates the pipeline. CloudWatch captures execution logs, 
 | `order_items` | 203,519 | Restaurant transaction line items |
 | `order_item_options` | 193,017 | Order customizations and paid add-ons |
 | `date_dim` | 365 | Calendar and holiday information for 2023 |
+
+The full valid transaction history is retained, from **21 April 2020 to 21 February 2024**. The 2023 calendar is extended to the complete transaction date range without inventing holiday values.
+
+[Source data dictionary](docs/data_dictionary.md) · [Data limitations](docs/data_limitations.md)
 
 ## Key Metrics
 
@@ -146,6 +170,38 @@ Validate data quality, rerun behavior, incremental changes, warehouse publicatio
 - [Automated tests](tests/)
 - [GitHub Actions validation](.github/workflows/ci_cd.yml)
 
+## Data Lake and Warehouse Design
+
+The S3 lake uses Delta tables for change-aware processing and Parquet for source snapshots, compatibility exports and Redshift staging.
+
+| Storage area | Format | Purpose |
+| --- | --- | --- |
+| bronze-snapshots/ | Parquet | Retain original extracts by batch |
+| bronze/delta/ | Delta Lake | Maintain source-aligned records |
+| bronze/ | Parquet | Current snapshot for compatibility |
+| silver/delta/ | Delta Lake | Maintain clean facts and dimensions |
+| silver/ | Parquet | Current cleaned outputs and data quality summary |
+| quarantine/ | Parquet | Keep excluded and invalid records for review |
+| gold/delta/ | Delta Lake | Maintain business-ready analytical outputs |
+| gold-staging/ | Parquet | Isolated staging files for Redshift COPY |
+| bronze-control/, silver-control/, gold-control/ | JSON | Completed batch markers and run tracking |
+
+### Core data model
+
+| Table | Grain |
+| --- | --- |
+| fact_orders | One valid order |
+| fact_order_items | One valid order line |
+| fact_order_item_options | One distinct matched option |
+| dim_customer | One identified customer |
+| dim_product | One product/category combination |
+| dim_restaurant | One restaurant |
+| dim_date | One calendar date |
+
+The `core` schema contains these seven tables. The `analytics` schema contains 19 analytical tables for CLV, RFM, churn, sales, loyalty, location, pricing, holiday analysis, quality and metric definitions. The `pipeline_control.publications` table records completed warehouse publications.
+
+[Detailed model](docs/data_model.md) · [Business metric definitions](docs/metric_definitions.md)
+
 ## Incremental Processing
 
 | Layer | Strategy |
@@ -162,6 +218,19 @@ The source does not have a reliable last-modified timestamp. Therefore, a full s
 
 ## Data Quality & Business Assumptions
 
+| Data quality finding | Original count | Action |
+| --- | ---: | --- |
+| Missing customer IDs | 17,808 | Retain guest sales, exclude from individual customer analytics |
+| Duplicate option rows | 2,299 | Remove exact copies in Silver |
+| Development rows | 826 | Exclude from business reporting |
+| Invalid order lines | 1 | Quarantine |
+| Unmatched or excluded options | 294 | Quarantine |
+| Bulk order lines | 11 | Flag and retain |
+| Dates with known holiday status | 365 | Retain full sales history; compare holidays only where known |
+
+The data quality summary is available in Redshift under `analytics.data_quality_summary`.
+
+
 - Exclude development restaurant records and quarantine invalid order lines.
 - Keep guest orders in sales metrics but exclude unidentified guests from customer-level CLV and RFM.
 - Remove exact duplicate option records in Silver; preserve distinct legitimate modifiers.
@@ -169,6 +238,8 @@ The source does not have a reliable last-modified timestamp. Therefore, a full s
 - Treat recorded `item_price` as extended line revenue based on observed CSV pricing patterns, although the supplied dictionary labels it unit price. Confirm this assumption with the business before financial use.
 - Report option charges separately to avoid possible double counting.
 - Do not infer promotional discounts from free items or low prices. Reliable promotion and cost data are unavailable.
+
+See the [data quality report](docs/data_quality_report.md) for exact source and cleaned row counts, and [data limitations](docs/data_limitations.md) for metric interpretation.
 
 ## Warehouse Validation Results
 
@@ -218,6 +289,62 @@ python -m streamlit run dashboard/app.py
 
 Never commit credentials, `.env`, customer-level data or private source files.
 
+## Orchestration and Monitoring
+
+- Glue Workflow starts Bronze, then starts Silver only when Bronze succeeds. Gold runs after Silver succeeds.
+- CloudWatch records job logs and supports troubleshooting.
+- EventBridge is used for monitoring Glue job state changes, not for scheduling the pipeline.
+- SNS is the email notification target for failed, timed-out and stopped jobs.
+- The workflow is designed for one concurrent run to avoid overlapping changes.
+
+The Glue Workflow and SNS subscription exist. Full workflow execution, schedule activation and actual failure alert delivery still need verification.
+
+## GitHub Actions
+
+The repository includes a CI validation workflow that runs automated Python tests on pushes, pull requests and manual dispatch. Glue scripts are currently managed separately in AWS; automatic deployment is not enabled. A scoped GitHub OIDC deployment role is a possible future improvement.
+
+## Key Engineering Decisions
+
+| Decision | Reason |
+| --- | --- |
+| Glue Workflow instead of Step Functions | All three processing stages are Glue jobs, so native success triggers are sufficient. |
+| Full JDBC extraction instead of a timestamp watermark | The source lacks a reliable last-modified field. A creation timestamp would miss updates to older orders. |
+| Delta Lake instead of overwrite-only storage | Logical keys and row hashes allow new and changed records to be merged while preserving table transaction history. |
+| Redshift instead of Athena or direct S3 dashboard reads | Redshift provides the SQL serving layer and a warehouse publication boundary for business dashboards. |
+| Full historical dates instead of filtering to 2023 | Customer lifetime analysis needs the full available customer history. Only holiday comparisons are restricted to known dates. |
+| Latest customer loyalty status | The customer dimension holds latest observed status; transaction loyalty flags remain in the fact. SCD Type 2 is not implemented. |
+| Separate option charges | Avoid double counting or inventing revenue when the source semantics are uncertain. |
+
+## Repository Structure
+
+```text
+GlobalPartners/
+├── .github/workflows/ci_cd.yml
+├── dashboard/app.py
+├── docs/
+│   ├── architecture.png
+│   ├── data_dictionary.md
+│   ├── data_limitations.md
+│   ├── data_quality_report.md
+│   ├── architecture.md
+│   ├── data_model.md
+│   ├── metric_definitions.md
+│   ├── SDD.md
+│   ├── dashboard.md
+│   ├── runbook.md
+│   └── validation_plan.md
+├── glue_jobs/
+│   ├── gp_bronze_ingestion.py
+│   ├── gp_silver_transformation.py
+│   └── gp_gold_analytics.py
+├── infrastructure/
+├── scripts/profile_sources.py
+├── sql/
+├── tests/
+├── requirements.txt
+└── README.md
+```
+
 ## Implementation Status
 
 Bronze, Silver and Gold jobs have succeeded individually. Redshift table counts and the warehouse validation results above have been confirmed. Glue Workflow and the SNS subscription have been created. The planned schedule is 02:00 UTC daily (07:30 IST).
@@ -229,4 +356,6 @@ Before final acceptance, verify the full workflow run, an actual insert/update, 
 - [Solution Design Document (SDD)](docs/SDD.md)
 - [Architecture and incremental processing](docs/architecture.md)
 - [Data quality report](docs/data_quality_report.md)
+- [Data dictionary](docs/data_dictionary.md)
+- [Data limitations](docs/data_limitations.md)
 - [Validation and acceptance plan](docs/validation_plan.md)

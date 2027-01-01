@@ -42,7 +42,7 @@ AWS Glue Workflow coordinates the pipeline. CloudWatch captures execution logs, 
 ## End-to-End System Design – Global Partners Analytics Platform
 
 <p align="center">
-  <img src="docs/assets/architecture.png" alt="Global Partners end-to-end AWS data engineering architecture" width="1100"/>
+  <img src="docs/architecture.png" width="1100"/>
 </p>
 
 ## Architecture Components

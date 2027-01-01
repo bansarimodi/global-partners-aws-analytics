@@ -59,7 +59,7 @@ AWS Glue Workflow coordinates the pipeline. CloudWatch captures execution logs, 
 
 <p align="center">
 <<<<<<< HEAD
-  <img src="docs/architecture.png" width="1100"/>
+
 =======
   <img src="docs/architecture.png" alt="Global Partners end-to-end AWS data engineering architecture" width="1100"/>
 >>>>>>> 14f3596 (added architcture)

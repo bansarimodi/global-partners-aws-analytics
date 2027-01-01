@@ -56,13 +56,9 @@ This project implements a three-layer AWS data pipeline. AWS Glue extracts SQL S
 AWS Glue Workflow coordinates the pipeline. CloudWatch captures execution logs, and EventBridge with Amazon SNS provides the failure notification design.
 
 ## End-to-End System Design – Global Partners Analytics Platform
-
-<p align="center">
-<<<<<<< HEAD
-
-=======
+</p>
   <img src="docs/architecture.png" alt="Global Partners end-to-end AWS data engineering architecture" width="1100"/>
->>>>>>> 14f3596 (added architcture)
+
 </p>
 
 ## Architecture Components
